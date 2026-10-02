@@ -1,0 +1,6 @@
+pandas
+numpy<2
+scikit-learn
+matplotlib
+torch
+streamlit

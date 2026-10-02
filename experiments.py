@@ -3,6 +3,7 @@
 Run on its own:   python experiments.py
 Graphs are saved in the results/ folder (no windows to close).
 """
+import json
 import os
 import numpy as np
 import matplotlib.pyplot as plt
@@ -81,10 +82,22 @@ if __name__ == "__main__":
     print("Naive MAE:", round(naive_mae(clients), 3))
 
     print("\n=== 1. float32 vs float16 ===")
-    compare_precision(tclients, rounds=20)
+    prec = compare_precision(tclients, rounds=20)
 
     print("\n=== 2. Seeds ===")
-    seeds_experiment(tclients)
+    fed, cen = seeds_experiment(tclients)
 
     print("\n=== 3. Local epochs ===")
-    local_epochs_experiment(tclients)
+    loc = local_epochs_experiment(tclients)
+
+    # saved for the dashboard
+    out = {
+        "precision": {name.split()[0]: {"mae": h[-1][1], "kb": h[-1][0]}
+                      for name, h in prec.items()},
+        "seeds": {"federated_mean": float(np.mean(fed)), "federated_std": float(np.std(fed)),
+                  "centralized_mean": float(np.mean(cen)), "centralized_std": float(np.std(cen))},
+        "local_epochs": {str(e): {"mae": h[-1][1], "kb": h[-1][0]} for e, h in loc.items()},
+    }
+    with open("results/experiments.json", "w") as f:
+        json.dump(out, f, indent=2)
+    print("\nSaved results/experiments.json")
