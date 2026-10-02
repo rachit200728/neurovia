@@ -1,0 +1,19 @@
+Loaded 52116 rows, 325 sensors, 521 zero readings fixed
+Naive MAE: 2.68
+
+=== 1. float32 vs float16 ===
+float32 upload | 20 rounds | MAE 2.443 | 4440 KB
+float16 upload | 20 rounds | MAE 2.424 | 2220 KB
+
+=== 2. Seeds ===
+seed 0 | Federated 2.383 | Centralized 2.148
+seed 1 | Federated 2.425 | Centralized 2.203
+seed 2 | Federated 2.386 | Centralized 2.204
+Federated   MAE: 2.398 +- 0.019
+Centralized MAE: 2.185 +- 0.026
+
+=== 3. Local epochs ===
+local_epochs | final MAE | total KB
+           1 |     2.405 |     2220
+           2 |     2.433 |     2220
+           5 |     2.499 |     2220

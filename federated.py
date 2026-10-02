@@ -91,7 +91,7 @@ def pooled_test(tclients):
 
 def fedavg_mlp(tclients, rounds=10, local_epochs=2, lr=1e-3, half=False,
                seed=42, verbose=True):
-    """FedAvg for the MLP. half=True simulates float16 uploads.
+    """FedAvg for the MLP. half=True simulates float16 download AND upload.
     Returns (global_model, history) where history = [(cumulative_KB, MAE), ...]."""
     torch.manual_seed(seed)
     n_features = tclients[0][0].shape[1]
@@ -99,11 +99,17 @@ def fedavg_mlp(tclients, rounds=10, local_epochs=2, lr=1e-3, half=False,
     gm = make_model(n_features)
     n_w = sum(p.numel() for p in gm.parameters())
     up_bytes = 2 if half else 4
+    down_bytes = 2 if half else 4
     sent, history = 0, []
     for r in range(1, rounds + 1):
+        # what the clients receive (float16 if half=True)
+        start = copy.deepcopy(gm)
+        if half:
+            start.load_state_dict({k: v.half().float() for k, v in gm.state_dict().items()})
+
         states, sizes = [], []
         for Xtr, ytr, _, _ in tclients:
-            local = mlp_local_train(gm, Xtr, ytr, epochs=local_epochs, lr=lr)
+            local = mlp_local_train(start, Xtr, ytr, epochs=local_epochs, lr=lr)
             st = local.state_dict()
             if half:
                 st = {k: v.half().float() for k, v in st.items()}
@@ -113,7 +119,7 @@ def fedavg_mlp(tclients, rounds=10, local_epochs=2, lr=1e-3, half=False,
         avg = {k: sum(st[k] * (sz / total) for st, sz in zip(states, sizes))
                for k in states[0]}
         gm.load_state_dict(avg)
-        sent += len(tclients) * n_w * (4 + up_bytes)        # download f32 + upload
+        sent += len(tclients) * n_w * (down_bytes + up_bytes)   # download + upload
         mae = mlp_mae(gm, X_te, y_te)
         history.append((sent / 1024, mae))
         if verbose:
